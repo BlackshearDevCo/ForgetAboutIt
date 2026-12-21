@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,6 +81,12 @@ fun DetailScreen(vm: MainViewModel, reminderId: Long, onBack: () -> Unit, onEdit
         val recent = Stats.recent(r, occ, 3)
         val pendingToday = if (r.occursOn(today) || (r.repeat == Repeat.ONCE && r.anchorDay <= today)) {
             r.slots.filter { (occ[OccKey(r.id, if (r.repeat == Repeat.ONCE) r.anchorDay else today, it)]?.status ?: Status.PENDING) == Status.PENDING }
+        } else emptyList()
+        val entryDay = if (r.repeat == Repeat.ONCE) r.anchorDay else today
+        val finishedToday = if (r.occursOn(today) || (r.repeat == Repeat.ONCE && r.anchorDay <= today)) {
+            r.slots.mapNotNull { slot ->
+                occ[OccKey(r.id, entryDay, slot)]?.takeIf { it.status != Status.PENDING }?.let { slot to it }
+            }
         } else emptyList()
         val unit = if (r.repeat == Repeat.DAILY || r.repeat == Repeat.WEEKDAYS) "days" else "times"
 
@@ -152,6 +159,38 @@ fun DetailScreen(vm: MainViewModel, reminderId: Long, onBack: () -> Unit, onEdit
                 }
             }
 
+            if (finishedToday.isNotEmpty()) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(P.Card).padding(horizontal = 16.dp)) {
+                    finishedToday.forEachIndexed { index, (slot, o) ->
+                        if (index > 0) HorizontalDivider(color = P.Chip)
+                        val done = o.status == Status.DONE
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (r.isAnytime) "Today" else "Today · ${fmtTime(slot)}",
+                                    fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    if (done) "Done ${fmtClock(o.doneAt)}" else "Skipped",
+                                    color = P.Dim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                            EntryButton("Undo") { vm.undo(r.id, entryDay, slot) }
+                            Box(Modifier.width(8.dp))
+                            if (done) {
+                                EntryButton("Skip") { vm.skip(r.id, entryDay, slot) }
+                            } else {
+                                EntryButton("Done") { vm.markDone(r.id, entryDay, slot) }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (recent.isNotEmpty()) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(P.Card).padding(horizontal = 16.dp)) {
                     recent.forEachIndexed { index, o ->
@@ -207,6 +246,15 @@ fun DetailScreen(vm: MainViewModel, reminderId: Long, onBack: () -> Unit, onEdit
             }
         }
     }
+}
+
+@Composable
+private fun EntryButton(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.height(44.dp).clip(RoundedCornerShape(14.dp)).background(P.Chip)
+            .clickable(onClick = onClick).padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold) }
 }
 
 @Composable

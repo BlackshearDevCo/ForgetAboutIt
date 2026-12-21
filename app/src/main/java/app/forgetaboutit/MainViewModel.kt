@@ -51,6 +51,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun markDone(i: DayItem) = io { Actions.done(ctx, i.reminder.id, i.occDay, i.slot) }
     fun undo(i: DayItem) = io { Actions.undo(ctx, i.reminder.id, i.occDay, i.slot) }
     fun markDone(rid: Long, day: Long, slot: Int) = io { Actions.done(ctx, rid, day, slot) }
+    fun undo(rid: Long, day: Long, slot: Int) = io { Actions.undo(ctx, rid, day, slot) }
     fun skip(rid: Long, day: Long, slot: Int) = io { Actions.skip(ctx, rid, day, slot) }
     fun snooze(rid: Long, day: Long, slot: Int, minutes: Int) =
         io { Actions.snooze(ctx, rid, day, slot, minutes) }
